@@ -1,5 +1,8 @@
 //This is a Queue function which is used to store the error and print them.
 #include<stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "QueueFunc.h"
 #include"queue.h"
 
 struct queue* create()

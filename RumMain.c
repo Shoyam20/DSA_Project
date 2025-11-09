@@ -1,16 +1,20 @@
-//This is the main fucntion.
+// This is the main fucntion.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "StackFunc.c"
-#include "MainFunc.c"
+#include "StackFunc.h"
+#include "MainFunc.h"
 #include "stack.h"
 #include "queue.h"
-#include "QueueFunc.c"
-#include "semicolon.c"
-#include "Braces.c"
-#include "variable.c"
-
+#include "QueueFunc.h"
+#include "semicolon.h"
+#include "Braces.h"
+#include "variable.h"
+#include "functionstore.h"
+// NEW CHANGE: Added function1.h for new function declaration and definition checker
+#include "function1.h"
+struct func f[NUMS];
+int funcCount = 0;
 int main()
 {
     struct queue *q = create();
@@ -24,6 +28,8 @@ int main()
     FILE *fp = fopen("input.c", "r");
     char line[500];
     int l = 0;
+    // NEW CHANGE: Added variable to track if we're inside main function for function checking
+    int inMain = 0; // Track if we're inside main function
 
     if (!fp)
     {
@@ -34,30 +40,39 @@ int main()
     while (fgets(line, sizeof(line), fp))
     {
         l++;
-        //Removing space
+        // Removing space
+
         removespace(line);
-        //Skips the header files.
-        if(strncmp(line,"#include",8)==0){
-            continue;
-        }
-        
-        // Remove comments 
+
+        // Remove comments
         removeComments(line);
 
-        //Braces check
+        if (line[0] == '\0' || line[0] == '\n')
+        {
+            continue;
+        }
+        if (strncmp(line, "#include", 8) == 0)
+        {
+            continue;
+        }
 
-        braces(line,l,q,bracestack);
+        braces(line, l, q, bracestack);
 
-        //Semicolon check
-        semicolon(line,l,q);
+        // Semicolon check
+        semicolon(line, l, q);
 
-        // VARIABLE CHECK 
-        variable(line,l,q,keywordcount,keywords);
+        // VARIABLE CHECK
+        variable(line, l, q, keywordcount, keywords);
         
+        // NEW CHANGE: Added function checker to detect function definitions, declarations, and calls
+        // This checks for: function definitions, declarations, calls, undefined functions, 
+        // functions called in main without definition, and multiple declarations
+        checkFunctions(line, l, f, q, &inMain);
+        // printf("%s\n",line);
     }
 
-    //  REMAINING OPEN BRACES 
-    checkremain(bracestack,q);
+    //  REMAINING OPEN BRACES
+    checkremain(bracestack, q);
 
     printf("The list of Error is given below:-\n\n");
     print(q);

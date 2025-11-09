@@ -1,9 +1,12 @@
 //This Function checks theb braces opening , closing , missmatching.
 #include<stdio.h>
 #include"stack.h"
+#include "Braces.h"
 #include"queue.h"
+#include"QueueFunc.h"
 #include"stackvar.h"
 #include"StackFunc.h"
+
 
 void braces(char *line,int l,struct queue*q,struct stack *bracestack){
     char err[200],c;
@@ -33,7 +36,7 @@ void braces(char *line,int l,struct queue*q,struct stack *bracestack){
             }
         }
 }
-
+//check the remaining stack is empty for extra braces.
 void checkremain(struct stack *bracestack,struct queue *q)
 {
     char err[200];
@@ -43,4 +46,4 @@ void checkremain(struct stack *bracestack,struct queue *q)
         sprintf(err, "Missing closing brace for '%c' opened at line %d\n", node.ch, node.line);
         enque(q, err);
     }
-}
+} 

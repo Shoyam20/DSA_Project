@@ -1,6 +1,7 @@
 //There are basic functions of stack.
 #include <stdio.h>
 #include <stdlib.h>
+#include "StackFunc.h"
 #include "stack.h"
 
 void push(struct stack *s, char val, int line) {
