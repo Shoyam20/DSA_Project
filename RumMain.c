@@ -11,7 +11,9 @@
 #include "variable.h"
 #include "functionstore.h"
 #include "function1.h"
+
 struct func f[NUMS];
+
 int funcCount = 0;
 int main(int argc, char *argv[])// To input the file name / file directly from the command line
 {

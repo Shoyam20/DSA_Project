@@ -8,11 +8,14 @@ int add(int x, int y) {
 void loop() {
     printf("In loop\n");
     loop();
+    
 }
 int main() {
     int p = 5;
+
     q = 10;
     int result1 = add(5);
+    
     greet();    
     int ans = multiply(4, 5);
     printf("Answer = %d\n", ans);
