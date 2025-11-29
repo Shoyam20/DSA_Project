@@ -1,49 +1,49 @@
-//This function is check the variables,keywords,datatypes etc.
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include "variable.h"
 #include "queue.h"
-#include"MainFunc.h"
+#include "MainFunc.h"
 
-
+//Checking the variable declaration , usage....
 void variable(char *line, int l, struct queue *q, int keywordcount, char *keywords[])
 {
     char tline[500];
     char err[200];
     strcpy(tline, line);
     removespace(tline);
+    removespace(tline);
     
-    if (datatype(tline))   
+    if (datatype(tline))   // if starting with data type,True ->process to store the variable with some conditons 
     {
-        // Check if this is a function definition/declaration (has '(' after identifier)
+        // Void check
+        if (strncmp(tline, "void ", 5) == 0) {
+             if (strchr(tline, '=') != NULL || strchr(tline, '(') == NULL) {
+                sprintf(err, "Variable cannot be void at line %d\n", l);
+                enque(q, err);
+                return;
+             }
+        }
+
         char *openParen = strchr(tline, '(');
-        if (openParen != NULL)
+        if (openParen != NULL && strchr(tline, '=') == NULL)
         {
-            // This is a function definition/declaration
-            // Extract function parameters and add them as variables
-            // Format: "datatype funcName(type1 param1, type2 param2)"
-            
-            // Find the opening parenthesis
             char *paramStart = openParen + 1;
             char *paramEnd = strchr(paramStart, ')');
             
             if (paramEnd != NULL && paramEnd > paramStart)
             {
-                // Extract parameter section
                 int paramLen = paramEnd - paramStart;
                 char paramSection[500];
                 strncpy(paramSection, paramStart, paramLen);
                 paramSection[paramLen] = '\0';
                 
-                // Parse parameters: "float a, float b" or "int x"
                 char *paramToken = strtok(paramSection, ",");
                 while (paramToken != NULL)
                 {
-                    // Remove leading/trailing spaces
                     while (*paramToken == ' ' || *paramToken == '\t')
                         paramToken++;
                     
-                    // Extract type and parameter name
                     char paramType[50];
                     char paramName[50];
                     int typeIdx = 0, nameIdx = 0;
@@ -73,40 +73,103 @@ void variable(char *line, int l, struct queue *q, int keywordcount, char *keywor
                     paramType[typeIdx] = '\0';
                     paramName[nameIdx] = '\0';
                     
-                    // Add parameter as variable if valid
-                    // Note: Skip if already exists (allows same parameter names in different functions)
                     if (strlen(paramType) > 0 && strlen(paramName) > 0 && identifier(paramName))
                     {
-                        // Check if variable already exists - if so, skip (function-scoped parameters)
                         if (!present(paramName))
                         {
                             addvar(paramType, paramName, l, q);
                         }
-                        // If it exists, it's likely from another function, which is okay
                     }
                     
                     paramToken = strtok(NULL, ",");
                 }
             }
-            // Function parameters handled, return (don't check function body variables here)
             return;
         }
         
-        // Regular variable declaration (not a function)
+        // Var decl with init
         char *token = strtok(tline, " ,;{}()/*-+=");
         char type[20];
-        strcpy(type, token);
+        if (token) strcpy(type, token);
+        else return;
 
-        while ((token = strtok(NULL, " ,;{}()/*-+=")) != NULL)
-        {
-            if (strlen(token) > 0 && identifier(token))
-            {
-                addvar(type, token, l, q);
+        // Parse init
+        char copy[500];
+        strcpy(copy, line);
+        removespace(copy);
+        char *p = copy;
+        
+        // Skip type
+        while (*p && *p != ' ') p++;
+        
+        int expectingVar = 1;
+        while (*p) {
+            while (*p == ' ' || *p == ',' || *p == ';') {
+                if (*p == ',') expectingVar = 1;
+                p++;
+            }
+            if (!*p) break;
+            
+            if (*p == '=') {
+                expectingVar = 0;
+                // Skip to delim with parenthesis support
+                int depth = 0;
+                while (*p && ((*p != ',' && *p != ';') || depth > 0)) {
+                    if (*p == '(') depth++;
+                    if (*p == ')') depth--;
+                    p++;
+                }
+                continue;
+            }
+            
+            if (expectingVar) {
+                char varName[50];
+                int k = 0;
+                while (isalnum(*p) || *p == '_') {
+                    varName[k++] = *p++;
+                }
+                varName[k] = '\0';
+                
+                if (k > 0 && identifier(varName)) {
+                    addvar(type, varName, l, q);
+                    expectingVar = 0; // Wait for comma
+                } else {
+                     p++;
+                }
+            } else {
+                p++;
             }
         }
     }
-    else
+    else // else , False-> check the variable is declared or not 
     {
+        // Printf check
+        if (strncmp(tline, "printf", 6) == 0) {
+            char *start = strchr(tline, '"');
+            char *end = strrchr(tline, '"');
+            if (start && end && end > start) {
+                char *args = strchr(end, ',');
+                if (args) {
+                    char *argToken = strtok(args, " ,;()");
+                    while (argToken != NULL) {
+                        // Clean token
+                        while(isspace(*argToken)) argToken++;
+                        int len = strlen(argToken);
+                        while(len > 0 && isspace(argToken[len-1])) argToken[--len] = '\0';
+
+                        if (strlen(argToken) > 0 && identifier(argToken) && !checkdigit(argToken[0])) {
+                             if (!present(argToken)) {
+                                sprintf(err, "Undeclared variable: %s at line %d\n", argToken, l);
+                                enque(q, err);
+                             }
+                        }
+                        argToken = strtok(NULL, " ,;()");
+                    }
+                }
+            }
+            return;
+        }
+
         int len = strlen(tline);
         char token[50];
         int idx = 0;
@@ -125,8 +188,6 @@ void variable(char *line, int l, struct queue *q, int keywordcount, char *keywor
                 token[idx] = '\0';
                 idx = 0;
 
-                // Check if this token is followed by '(' - if so, it's a function call, skip it
-                // Function calls are handled by function1.c, not variable checker
                 int isFunctionCall = 0;
                 int j = i;
                 while (j < len && (tline[j] == ' ' || tline[j] == '\t'))
@@ -151,8 +212,6 @@ void variable(char *line, int l, struct queue *q, int keywordcount, char *keywor
                     {
                         if (!identifier(token))
                         {
-                            sprintf(err, "Invalid identifier: %s at line %d\n", token, l);
-                            enque(q, err);
                         }
                         else if (!present(token))
                         {

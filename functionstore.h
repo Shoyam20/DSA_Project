@@ -7,6 +7,7 @@ struct func{
     char fname[100];
     char ftype[100];
     int fdefine;
+    int paramCount;
 };
 
 extern struct func f[NUMS];

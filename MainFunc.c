@@ -1,13 +1,12 @@
-//Here is the main functions used in Program.
 #include<stdio.h>
 #include <string.h>
 #include <ctype.h>
 #include "MainFunc.h"
 #include"variablestore.h"
 #include"queue.h"
-
 #include"QueueFunc.h"
 
+//Chcek the starting is valid or not
 int checknum(char str)
 {
     if (str >= 'a' && str <= 'z' || str >= 'A' && str <= 'Z' || str >= '0' && str <= '9')
@@ -17,6 +16,7 @@ int checknum(char str)
     return 0;
 }
 
+//check the character is digit or not
 int checkdigit(char str)
 {
     if (str >= '0' && str <= '9')
@@ -25,8 +25,7 @@ int checkdigit(char str)
     }
     return 0;
 }
-
-// ---------------- IDENTIFIER / KEYWORD CHECK ----------------
+//Checks it is identifier or not
 int identifier(char *token)
 {
     if (!((token[0] >= 'a' && token[0] <= 'z') ||
@@ -43,7 +42,7 @@ int identifier(char *token)
     }
     return 1;
 }
-
+//Checks for keywords
 int keyword(char *name, int keywordcount, char *keywords[])
 {
     for (int i = 0; i < keywordcount; i++)
@@ -53,60 +52,27 @@ int keyword(char *name, int keywordcount, char *keywords[])
     }
     return 0;
 }
-
+//check there is datatype or not in the line
 int datatype(char *tline)
 {
     if (strncmp(tline, "int ", 4) == 0 || strncmp(tline, "float ", 6) == 0 ||
-        strncmp(tline, "char ", 5) == 0 || strncmp(tline, "double ", 7) == 0)
+        strncmp(tline, "char ", 5) == 0 || strncmp(tline, "double ", 7) == 0 ||
+        strncmp(tline, "void ", 5) == 0)
         return 1;
     return 0;
 }
-
-// ---------------- REMOVE EXTRA SPACES ----------------
-// void removespace(char *str)
-// {
-//     int i = 0, j = 0;
-//     int flag2 = 0;
-//     while (str[i] == ' ' || str[i] == '\t')
-//         i++;
-//     for (; str[i] != '\0'; i++)
-//     {
-//         if (str[i] == ' ' || str[i] == '\t')
-//         {
-//             if (!flag2)
-//             {
-//                 str[j++] = ' ';
-//                 flag2 = 1;
-//             }
-//         }
-//         else if (str[i] == '\n')
-//         {
-//             continue;
-//         }
-//         else
-//         {
-//             str[j++] = str[i];
-//             flag2 = 0;
-//         }
-//     }
-//     if (j > 0 && str[j - 1] == ' ')
-//         j--;
-//     str[j] = '\0';
-// }
-
+// removes the blank and extra spacing in the code line by line
 void removespace(char *str)
 {
     int i = 0, j = 0;
-    int flag2 = 0; // for space control
-    int newline_flag = 0; // to detect blank lines
+    int flag2 = 0;
+    int newline_flag = 0;
 
-    // Skip leading spaces/tabs/newlines
     while (str[i] == ' ' || str[i] == '\t' || str[i] == '\n')
         i++;
 
     for (; str[i] != '\0'; i++)
     {
-        // Handle spaces and tabs
         if (str[i] == ' ' || str[i] == '\t')
         {
             if (!flag2)
@@ -117,22 +83,19 @@ void removespace(char *str)
         }
         else if (str[i] == '\n')
         {
-            // Check if upcoming line is blank (only spaces/tabs/newlines)
             int k = i + 1;
             while (str[k] == ' ' || str[k] == '\t' || str[k] == '\n')
                 k++;
 
-            // If next non-space is '\0', stop (end of string)
             if (str[k] == '\0')
                 break;
 
-            // If next line is NOT blank, keep one newline
             if (str[k] != '\n' && str[k] != '\0')
                 str[j++] = '\n';
 
             flag2 = 0;
             newline_flag = 0;
-            i = k - 1; // skip the blank lines
+            i = k - 1;
         }
         else
         {
@@ -142,15 +105,12 @@ void removespace(char *str)
         }
     }
 
-    // Remove trailing space if any
     if (j > 0 && (str[j - 1] == ' ' || str[j - 1] == '\n'))
         j--;
 
     str[j] = '\0';
 }
-
-
-// ---------------- REMOVE COMMENTS ----------------
+// removes the comments (//,/* */)
 void removeComments(char *line)
 {
     int i = 0, j = 0;
@@ -164,7 +124,7 @@ void removeComments(char *line)
 
         if (!flag1 && line[i] == '/' && line[i + 1] == '/')
         {
-            break; // skip rest of line (single-line comment)
+            break;
         }
         else if (!flag1 && line[i] == '/' && line[i + 1] == '*')
         {
@@ -180,10 +140,9 @@ void removeComments(char *line)
     line[j] = '\0';
 }
 
-
+//Fucntion for storig the variables 
 int addvar(char *type, char *name, int line, struct queue *q)
 {
-    // Check redeclaration
     for (int i = 0; i < varCount; i++)
     {
         if (strcmp(varList[i].name, name) == 0)
@@ -195,14 +154,13 @@ int addvar(char *type, char *name, int line, struct queue *q)
         }
     }
 
-    // Add new variable
     strcpy(varList[varCount].name, name);
     strcpy(varList[varCount].type, type);
     varList[varCount].line = line;
     varCount++;
     return 1;
 }
-
+//Checking the variable is present in storeage or not
 int present(char *name)
 {
     for (int i = 0; i < varCount; i++)
@@ -213,6 +171,7 @@ int present(char *name)
     return 0;
 }
 
+// store the tokens separately 
 int token_func(char *line,char ftoken[][50])
 {
     int i,j=0,count=0;
